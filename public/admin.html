@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Smart Bin Admin</title>
+<style>
+:root{
+  --bg:#eef1ea; --card:#ffffff; --fg:#1d3a24; --muted:#5f6b5c; --line:#d4dccd;
+  --accent:#2f6b3a; --accent-fg:#ffffff; --soft:#e3ecda;
+  --ok:#2e8648; --info:#2a6db5; --warn:#b7791f; --bad:#b9412a; --bad-fg:#ffffff;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#101a14; --card:#17241c; --fg:#e1ebdb; --muted:#9caa96; --line:#2b3b30;
+  --accent:#8fc46a; --accent-fg:#10200f; --soft:#1f3125;
+  --ok:#5ac278; --info:#6aa8ef; --warn:#e3a94a; --bad:#ee6a51; --bad-fg:#1a0b07; color-scheme:dark } }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--font);padding-inline:16px;padding-block:16px 40px}
+.wrap{max-width:720px;margin:0 auto;display:grid;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:1.45rem;margin:0}
+.tag{font:600 12px var(--font);padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.label{font:600 11px var(--font);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0}
+.state{font-size:1.3rem;font-weight:700;margin:0}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fact{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--muted)}
+.fact b{display:block;color:var(--fg);font:600 16px var(--mono);font-variant-numeric:tabular-nums}
+.queue{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 13px var(--font);padding:5px 11px;border-radius:999px;background:var(--soft)}
+.warnbox{background:var(--soft);border-left:0;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--warn)}
+button,input{font:600 15px var(--font)}
+button{color:var(--fg);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.estop{background:var(--bad);border-color:var(--bad);color:var(--bad-fg);font-size:1.25rem;padding:20px;width:100%;letter-spacing:.02em}
+.resume{font-size:1.15rem;padding:18px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>button{flex:1 1 150px}
+input[type=password],input[type=text],input[type=number]{width:100%;min-width:0;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-weight:500}
+.confirm{display:grid;gap:8px;background:var(--soft);border-radius:10px;padding:12px;font-size:14px}
+.toast{min-height:22px;font-size:14px;margin:0}
+.toast.ok{color:var(--ok)} .toast.err{color:var(--bad)}
+.desklist{display:grid;gap:8px}
+.deskrow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.stepper{display:flex;gap:8px;align-items:center}
+.stepper input{width:80px;text-align:center}
+.stepper button{width:46px;padding:10px 0}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.qrcard{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;justify-items:center;text-align:center;background:var(--card)}
+.qrcard .qr{background:#fff;padding:8px;border-radius:8px;line-height:0}
+.qrcard .qr img,.qrcard .qr canvas{width:140px;height:140px}
+.qrcard b{font-size:15px}
+.qrcard code{font:12px var(--mono);color:var(--muted);word-break:break-all}
+.qrcard button{padding:8px 12px;font-size:13px}
+@media print{
+  body{background:#fff;padding:0} header,.card:not(.printable),.noprint{display:none!important}
+  .printable{border:0;padding:0} .links{grid-template-columns:repeat(3,1fr)} .qrcard{break-inside:avoid;border:1px dashed #999}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Smart Bin Admin</h1>
+    <span class="tag" id="who">Staff only</span>
+  </header>
+
+  <!-- sign in -->
+  <section class="card" id="login">
+    <p class="label">Sign in</p>
+    <p class="sub">Enter the admin password set in Vercel (ADMIN_PASSWORD).</p>
+    <form id="loginForm" class="row">
+      <input type="password" id="pw" autocomplete="current-password" placeholder="Admin password" aria-label="Admin password" style="flex:1 1 220px">
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+    <p class="toast" id="loginMsg" role="status"></p>
+  </section>
+
+  <div id="panel" hidden style="display:grid;gap:14px">
+    <!-- live status -->
+    <section class="card">
+      <p class="label">Live status</p>
+      <p class="state" id="state">…</p>
+      <p class="sub" id="where">&nbsp;</p>
+      <div class="facts">
+        <div class="fact">Fill<b id="fill">–</b></div>
+        <div class="fact">Battery<b id="batt">–</b></div>
+        <div class="fact">Front<b id="dist">–</b></div>
+        <div class="fact">Source<b id="mode">–</b></div>
+      </div>
+      <div><p class="label" style="margin-bottom:6px">Service order</p><div class="queue" id="queue"></div></div>
+      <div class="warnbox" id="persistWarn" hidden>No database connected: the shared bin can reset when Vercel restarts. Connect Upstash Redis in Vercel → Storage.</div>
+    </section>
+
+    <!-- emergency -->
+    <section class="card">
+      <p class="label">Emergency</p>
+      <button class="estop" id="stopBtn" type="button">EMERGENCY STOP</button>
+      <button class="primary resume" id="resumeBtn" type="button" hidden>Resume bin</button>
+      <p class="sub" id="stopInfo" hidden></p>
+      <p class="toast" id="msg" role="status"></p>
+    </section>
+
+    <!-- bin controls -->
+    <section class="card">
+      <p class="label">Bin controls</p>
+      <div class="row">
+        <button id="resetBtn" type="button">Reset position to Base</button>
+        <button id="emptiedBtn" type="button">Liner emptied</button>
+        <button id="calBtn" type="button">Calibrate empty</button>
+        <button id="clearBtn" type="button">Clear all calls</button>
+      </div>
+      <div class="confirm" id="confirm" hidden>
+        <span id="confirmText"></span>
+        <div class="row"><button id="confirmYes" type="button" class="primary">Yes</button><button id="confirmNo" type="button">Cancel</button></div>
+      </div>
+    </section>
+
+    <!-- desks -->
+    <section class="card">
+      <p class="label">Desks on the route</p>
+      <p class="sub">Desks are numbered in the order the bin drives past them. The number here must match the desk markers taped on the floor (and the firmware, once the board is connected).</p>
+      <div class="stepper">
+        <button type="button" id="minus" aria-label="One desk fewer">−</button>
+        <input type="number" id="count" min="1" max="16" value="3" aria-label="Number of desks">
+        <button type="button" id="plus" aria-label="One desk more">+</button>
+        <span class="sub">desks (max 16)</span>
+      </div>
+      <div class="desklist" id="desklist"></div>
+      <button class="primary" type="button" id="saveDesks">Save desks</button>
+      <p class="toast" id="deskMsg" role="status"></p>
+    </section>
+
+    <!-- desk links -->
+    <section class="card printable">
+      <p class="label noprint">Desk links and QR codes</p>
+      <p class="sub noprint">Stick each QR code on its desk. Scanning it opens a page that calls the bin to that desk only.</p>
+      <div class="links" id="links"></div>
+      <div class="row noprint"><button type="button" id="printBtn">Print QR cards</button><button type="button" id="logout">Sign out</button></div>
+    </section>
+  </div>
+</div>
+
+<script src="/qrcode.min.js"></script><!-- qrcodejs 1.0.0, MIT licence, by davidshimjs -->
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var KEY='', last=null, pending=null, editing=false, linksKey='';
+function store(k,v){try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,v);}catch(e){}}
+function stored(k){try{return sessionStorage.getItem(k)||''}catch(e){return ''}}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function placeName(s,p){return (s.deskNames&&s.deskNames[p])||(p===0?'Base':'Desk '+p)}
+
+function admin(op,body){
+  return fetch('/api/admin?op='+op,{method:'POST',cache:'no-store',headers:{'x-admin-key':KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})})
+    .then(function(r){return r.json().then(function(j){j.status=r.status;return j})});
+}
+function toast(el,text,ok){var t=$(el);t.textContent=text;t.className='toast '+(ok?'ok':'err');clearTimeout(t._t);t._t=setTimeout(function(){t.textContent=''},5000)}
+function run(op,body,el){
+  return admin(op,body).then(function(r){
+    if(r.status===401){signOut('Session expired: sign in again.');return}
+    toast(el||'msg',r.message||(r.ok?'Done':'Failed'),r.ok); poll();
+    return r;
+  }).catch(function(){toast(el||'msg','Could not reach the server.',false)});
+}
+
+/* ---------- sign in ---------- */
+function signIn(pw,silent){
+  KEY=pw;
+  return admin('check').then(function(r){
+    if(r.ok){store('sbAdmin',pw);$('login').hidden=true;$('panel').hidden=false;$('who').textContent='Signed in';poll();}
+    else{KEY='';store('sbAdmin',null);if(!silent)toast('loginMsg',r.message||'Wrong password',false)}
+  }).catch(function(){if(!silent)toast('loginMsg','Could not reach the server.',false)});
+}
+function signOut(msg){KEY='';store('sbAdmin',null);$('panel').hidden=true;$('login').hidden=false;$('who').textContent='Staff only';if(msg)toast('loginMsg',msg,false)}
+$('loginForm').addEventListener('submit',function(e){e.preventDefault();var pw=$('pw').value;if(pw)signIn(pw);});
+$('logout').addEventListener('click',function(){signOut('')});
+
+/* ---------- live status ---------- */
+function poll(){
+  if(!KEY) return;
+  fetch('/api/status',{cache:'no-store'}).then(function(r){return r.json()}).then(render).catch(function(){});
+}
+function render(s){
+  last=s;
+  $('state').textContent=s.stateText||s.state;
+  var w='At '+placeName(s,s.position); if(s.state==='DRIVING') w+=' · heading to '+placeName(s,s.target);
+  $('where').textContent=w;
+  $('fill').textContent=s.fill==null?'–':s.fill+'%';
+  $('batt').textContent=s.batteryV==null?'–':s.batteryV.toFixed(2)+' V';
+  $('dist').textContent=s.distanceCm==null?'clear':Math.round(s.distanceCm)+' cm';
+  $('mode').textContent=s.mode==='device'?'Real bin':'Simulated';
+  var q=s.queue||[];
+  $('queue').innerHTML=q.length?q.map(function(d,i){return '<span class="chip">'+(i+1)+' · '+esc(placeName(s,d))+'</span>'}).join(''):'<span class="sub">No calls waiting</span>';
+  $('persistWarn').hidden=!!s.persistent;
+  var stopped=s.state==='PAUSED'||s.state==='ERROR';
+  $('stopBtn').hidden=stopped; $('resumeBtn').hidden=!stopped;
+  var si=$('stopInfo'); si.hidden=s.state!=='PAUSED';
+  if(s.state==='PAUSED'){var t=s.stopT?new Date(s.stopT).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
+    si.textContent=(s.stopBy==='public'?'Emergency stop pressed from the public page':'Stopped by staff')+(t?' at '+t:'')+'. Check the bin is safe, then resume.';}
+  $('emptiedBtn').disabled=!s.isFull && s.state!=='FULL_AT_BASE';
+  if(!editing) fillDesks(s.numDesks, s.deskNames);
+  var lk=JSON.stringify(s.deskNames)+s.numDesks; if(lk!==linksKey){linksKey=lk;buildLinks(s)}
+}
+
+/* ---------- buttons ---------- */
+$('stopBtn').addEventListener('click',function(){run('stop')});
+$('resumeBtn').addEventListener('click',function(){run('resume')});
+function ask(text,fn){pending=fn;$('confirmText').textContent=text;$('confirm').hidden=false;$('confirmYes').focus()}
+$('confirmNo').addEventListener('click',function(){$('confirm').hidden=true;pending=null});
+$('confirmYes').addEventListener('click',function(){$('confirm').hidden=true;if(pending)pending();pending=null});
+$('resetBtn').addEventListener('click',function(){ask('Is the bin parked on the Base marker right now?',function(){run('reset')})});
+$('calBtn').addEventListener('click',function(){ask('Is the bin completely empty? Its current reading will be saved as 0 %.',function(){run('calibrate')})});
+$('clearBtn').addEventListener('click',function(){ask('Clear every waiting call?',function(){run('clear')})});
+$('emptiedBtn').addEventListener('click',function(){run('emptied')});
+
+/* ---------- desks ---------- */
+function fillDesks(n,names){
+  $('count').value=n; var box=$('desklist'); box.innerHTML='';
+  for(var i=1;i<=n;i++){
+    var row=document.createElement('label'); row.className='deskrow';
+    row.innerHTML='<span>Desk '+i+'</span><input type="text" maxlength="24">';
+    var inp=row.querySelector('input'); inp.value=(names&&names[i])||('Desk '+i); inp.dataset.i=i;
+    inp.addEventListener('input',function(){editing=true});
+    box.appendChild(row);
+  }
+}
+function currentNames(){return Array.prototype.map.call($('desklist').querySelectorAll('input'),function(x){return x.value})}
+function setCount(n){
+  n=Math.max(1,Math.min(16,n|0)); editing=true;
+  var names=['Base'].concat(currentNames());
+  fillDesks(n,names);
+}
+$('minus').addEventListener('click',function(){setCount(+$('count').value-1)});
+$('plus').addEventListener('click',function(){setCount(+$('count').value+1)});
+$('count').addEventListener('change',function(){setCount(+$('count').value)});
+$('saveDesks').addEventListener('click',function(){
+  run('desks',{names:currentNames()},'deskMsg').then(function(r){if(r&&r.ok)editing=false});
+});
+
+/* ---------- desk links + QR ---------- */
+function buildLinks(s){
+  var box=$('links'); box.innerHTML='';
+  var base=location.origin+'/';
+  for(var i=1;i<=s.numDesks;i++){
+    var url=base+'?desk='+i;
+    var card=document.createElement('div'); card.className='qrcard';
+    card.innerHTML='<div class="qr"></div><b></b><code></code><button type="button" class="noprint">Copy link</button>';
+    card.querySelector('b').textContent=placeName(s,i);
+    card.querySelector('code').textContent=url;
+    var q=card.querySelector('.qr');
+    if(window.QRCode){ new QRCode(q,{text:url,width:280,height:280,correctLevel:QRCode.CorrectLevel.M}); }
+    else { q.textContent='QR unavailable offline'; q.style.lineHeight='1.4'; }
+    (function(u,btn){btn.addEventListener('click',function(){
+      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){btn.textContent='Copied'},function(){btn.textContent='Copy failed'});
+      setTimeout(function(){btn.textContent='Copy link'},1500);
+    })})(url,card.querySelector('button'));
+    box.appendChild(card);
+  }
+}
+$('printBtn').addEventListener('click',function(){window.print()});
+
+var saved=stored('sbAdmin'); if(saved) signIn(saved,true);
+setInterval(poll,1500);
+})();
+</script>
+</body>
+</html>
