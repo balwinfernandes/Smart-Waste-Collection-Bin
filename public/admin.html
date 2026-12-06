@@ -267,7 +267,8 @@ function buildLinks(s){
 $('printBtn').addEventListener('click',function(){window.print()});
 
 var saved=stored('sbAdmin'); if(saved) signIn(saved,true);
-setInterval(poll,1500);
+setInterval(function(){ if(!document.hidden) poll(); },3000); // paused while the tab is hidden
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) poll(); });
 })();
 </script>
 </body>

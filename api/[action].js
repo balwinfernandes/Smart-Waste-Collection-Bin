@@ -27,7 +27,10 @@ module.exports = async function handler(req, res) {
   const now = Date.now();
   try {
     let s = await store.load();
-    if (!s || s.v !== 2) s = bin.fresh(now);
+    // Only write back when something real changed: an idle bin being watched costs 1 read per poll, not 2.
+    const unchanged = (x) => JSON.stringify(Object.assign({}, x, { last: 0 }));
+    const before = s && s.v === 2 ? unchanged(s) : '';
+    if (!before) s = bin.fresh(now);
     if (!bin.deviceOnline(s, now)) bin.simulate(s, now);
     else s.last = now;
 
@@ -53,7 +56,7 @@ module.exports = async function handler(req, res) {
     } else {
       return res.status(404).json({ ok: false, message: 'Unknown endpoint' });
     }
-    await store.save(s);
+    if (unchanged(s) !== before) await store.save(s);
     return res.status(200).json(out);
   } catch (e) {
     console.error(e);

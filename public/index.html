@@ -280,7 +280,8 @@ function makeDemo(){
 }
 
 buildDesks(NUM_DESKS);
-poll(); setInterval(poll,1000);
+poll(); setInterval(function(){ if(!document.hidden) poll(); },2500); // paused while the tab is hidden
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) poll(); });
 })();
 </script>
 
