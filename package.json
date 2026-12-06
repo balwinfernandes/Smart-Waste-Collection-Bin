@@ -1,0 +1,7 @@
+{
+  "name": "smartbin-call",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart Autonomous Waste Collection Bin - public web call page (Vercel)",
+  "engines": { "node": ">=18" }
+}
